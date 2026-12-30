@@ -1,0 +1,571 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>A Rose for Anni 🌹</title>
+
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@500;600;700&family=Cormorant+Garamond:wght@400;500;600&family=Courier+Prime&display=swap" rel="stylesheet">
+
+<style>
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+}
+
+body {
+    background: radial-gradient(
+        ellipse at 50% 30%,
+        #190b15 0%,
+        #090609 55%,
+        #020204 100%
+    );
+    overflow: hidden;
+    min-height: 100vh;
+    color: white;
+}
+
+canvas {
+    position: fixed;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+}
+
+.hint {
+    position: fixed;
+    top: 22px;
+    width: 100%;
+    text-align: center;
+    color: #a46b80;
+    font-family: 'Courier Prime', monospace;
+    font-size: 10px;
+    letter-spacing: 4px;
+    z-index: 3;
+    transition: opacity 1s;
+}
+
+.message {
+    position: fixed;
+    top: 65%;
+    left: 0;
+    width: 100%;
+    padding: 0 15px;
+    text-align: center;
+    opacity: 0;
+    transform: translateY(20px);
+    transition: opacity 2s, transform 2s;
+    z-index: 2;
+    pointer-events: none;
+}
+
+.message.show {
+    opacity: 1;
+    transform: translateY(0);
+}
+
+h1 {
+    color: #ff8ba4;
+    font-family: 'Playfair Display', serif;
+    font-size: clamp(25px, 5vw, 44px);
+    font-weight: 600;
+    margin-bottom: 12px;
+    text-shadow: 0 0 22px rgba(255,49,91,0.4);
+}
+
+p {
+    color: #e3ccd5;
+    font-family: 'Cormorant Garamond', serif;
+    font-size: clamp(16px, 2.5vw, 21px);
+    line-height: 1.5;
+}
+
+.name {
+    color: #ff9db4;
+    font-weight: 600;
+}
+
+.signature {
+    color: #bd8295;
+    font-family: 'Courier Prime', monospace;
+    font-size: 9px;
+    letter-spacing: 3px;
+    margin-top: 18px;
+}
+
+@media (max-height: 650px) {
+    .message {
+        top: 64%;
+    }
+
+    h1 {
+        font-size: 25px;
+        margin-bottom: 7px;
+    }
+
+    p {
+        font-size: 15px;
+        line-height: 1.3;
+    }
+
+    .signature {
+        margin-top: 9px;
+    }
+}
+</style>
+</head>
+
+<body>
+
+<canvas id="canvas"></canvas>
+
+<div class="hint" id="hint">
+    SOMETHING BEAUTIFUL IS BLOOMING...
+</div>
+
+<div class="message" id="message">
+
+    <h1>Happy 17th Birthday!</h1>
+
+    <p>
+        To <span class="name">Anni-Anwesha-Richi</span> ❤️
+        <br><br>
+        Some things are too beautiful<br>
+        to be described in words.
+        <br><br>
+        So here's a little something<br>
+        created just for you. 🌹
+    </p>
+
+    <div class="signature">
+        MADE WITH A LITTLE EXTRA EFFORT
+    </div>
+
+</div>
+
+<script>
+
+const canvas = document.getElementById("canvas");
+const ctx = canvas.getContext("2d", { alpha: false });
+
+let W, H, DPR;
+let particles = [];
+let startTime = performance.now();
+let revealed = false;
+
+// The only text used to construct the flower
+const names = ["Anni", "Anwesha", "Richi"];
+
+// Cache each name and colour combination
+const spriteCache = new Map();
+
+function getSprite(color, name) {
+
+    const key = color + name;
+
+    if (spriteCache.has(key)) {
+        return spriteCache.get(key);
+    }
+
+    const c = document.createElement("canvas");
+
+    c.width = 90;
+    c.height = 24;
+
+    const g = c.getContext("2d");
+
+    g.font = "bold 13px monospace";
+    g.fillStyle = color;
+    g.textAlign = "center";
+    g.textBaseline = "middle";
+
+    g.fillText(name, 45, 12);
+
+    spriteCache.set(key, c);
+
+    return c;
+}
+
+
+// RESPONSIVE CANVAS
+
+function resize() {
+
+    DPR = Math.min(window.devicePixelRatio || 1, 1.5);
+
+    W = window.innerWidth;
+    H = window.innerHeight;
+
+    canvas.width = W * DPR;
+    canvas.height = H * DPR;
+
+    ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+
+    buildRose();
+}
+
+
+// CREATE THE ROSE
+
+function buildRose() {
+
+    const mask = document.createElement("canvas");
+
+    mask.width = 600;
+    mask.height = 760;
+
+    const m = mask.getContext("2d");
+
+    // Individual petals
+
+    function petal(angle, scale, color, offset = 0) {
+
+        m.save();
+
+        m.translate(300, 245);
+        m.rotate(angle);
+        m.scale(scale, scale);
+        m.translate(0, offset);
+
+        m.fillStyle = color;
+
+        m.beginPath();
+
+        m.moveTo(0, 20);
+
+        m.bezierCurveTo(
+            -65, 0,
+            -105, -85,
+            -55, -145
+        );
+
+        m.bezierCurveTo(
+            -20, -185,
+            35, -165,
+            55, -120
+        );
+
+        m.bezierCurveTo(
+            100, -55,
+            60, 0,
+            0, 20
+        );
+
+        m.fill();
+
+        m.restore();
+    }
+
+
+    // Outer petals
+
+    const outerColors = [
+        "#d8174d",
+        "#a90036",
+        "#ed285b",
+        "#c20b43",
+        "#f23d69",
+        "#aa0038",
+        "#d51a50",
+        "#b90940"
+    ];
+
+    for (let i = 0; i < 9; i++) {
+
+        petal(
+            i * Math.PI * 2 / 9,
+            1,
+            outerColors[i % outerColors.length]
+        );
+    }
+
+
+    // Middle petals
+
+    const middleColors = [
+        "#ff426d",
+        "#d4144b",
+        "#e91d58",
+        "#ba073c",
+        "#ff6686",
+        "#c80e46"
+    ];
+
+    for (let i = 0; i < 7; i++) {
+
+        petal(
+            i * Math.PI * 2 / 7 + 0.2,
+            0.67,
+            middleColors[i % middleColors.length],
+            -5
+        );
+    }
+
+
+    // Inner petals
+
+    for (let i = 0; i < 5; i++) {
+
+        petal(
+            i * Math.PI * 2 / 5,
+            0.37,
+            "#ff537c",
+            -12
+        );
+    }
+
+
+    // Centre of rose
+
+    const centre = m.createRadialGradient(
+        300, 245, 2,
+        300, 245, 55
+    );
+
+    centre.addColorStop(0, "#ff819c");
+    centre.addColorStop(0.6, "#d4144b");
+    centre.addColorStop(1, "#870027");
+
+    m.fillStyle = centre;
+
+    m.beginPath();
+    m.arc(300, 245, 42, 0, Math.PI * 2);
+    m.fill();
+
+
+    // Stem
+
+    m.strokeStyle = "#298a4a";
+    m.lineWidth = 9;
+    m.lineCap = "round";
+
+    m.beginPath();
+
+    m.moveTo(300, 340);
+
+    m.bezierCurveTo(
+        285, 450,
+        325, 540,
+        300, 700
+    );
+
+    m.stroke();
+
+
+    // Left leaf
+
+    m.fillStyle = "#278b47";
+
+    m.beginPath();
+
+    m.moveTo(300, 490);
+
+    m.bezierCurveTo(
+        220, 430,
+        125, 430,
+        90, 470
+    );
+
+    m.bezierCurveTo(
+        145, 515,
+        225, 515,
+        300, 490
+    );
+
+    m.fill();
+
+
+    // Right leaf
+
+    m.beginPath();
+
+    m.moveTo(305, 440);
+
+    m.bezierCurveTo(
+        370, 390,
+        445, 405,
+        465, 445
+    );
+
+    m.bezierCurveTo(
+        405, 465,
+        350, 465,
+        305, 440
+    );
+
+    m.fill();
+
+
+    // Smaller leaf
+
+    m.beginPath();
+
+    m.moveTo(300, 570);
+
+    m.bezierCurveTo(
+        240, 530,
+        220, 545,
+        235, 585
+    );
+
+    m.bezierCurveTo(
+        265, 605,
+        290, 590,
+        300, 570
+    );
+
+    m.fill();
+
+
+    // Convert the rose into a particle map
+
+    const pixels = m.getImageData(
+        0, 0, 600, 760
+    ).data;
+
+    particles = [];
+
+    const scale = Math.min(
+        W / 650,
+        H * 0.67 / 760
+    );
+
+    const offsetX = (W - 600 * scale) / 2;
+    const offsetY = H * 0.025;
+
+    let nameIndex = 0;
+
+    // Optimised sampling: 12 pixels between particles
+
+    for (let y = 0; y < 760; y += 12) {
+
+        for (let x = 0; x < 600; x += 12) {
+
+            const i = (y * 600 + x) * 4;
+
+            if (pixels[i + 3] > 100) {
+
+                const color =
+                    `rgb(${pixels[i]},${pixels[i+1]},${pixels[i+2]})`;
+
+                const name = names[
+                    nameIndex % names.length
+                ];
+
+                nameIndex++;
+
+                particles.push({
+
+                    x: Math.random() * W,
+                    y: Math.random() * H,
+
+                    tx: offsetX + x * scale,
+                    ty: offsetY + y * scale,
+
+                    sprite: getSprite(color, name),
+
+                    delay: Math.random() * 1.5,
+                    phase: Math.random() * 6.28
+
+                });
+            }
+        }
+    }
+
+    console.log("Total rose particles:", particles.length);
+}
+
+
+// ANIMATION
+
+function animate(now) {
+
+    const t = (now - startTime) / 1000;
+
+    ctx.fillStyle = "#020204";
+    ctx.fillRect(0, 0, W, H);
+
+
+    // Background stars
+
+    for (let i = 0; i < 25; i++) {
+
+        const x = (i * 173) % W;
+        const y = (i * 97) % H;
+
+        ctx.fillStyle = "rgba(255,170,200,0.2)";
+        ctx.fillRect(x, y, 1, 1);
+    }
+
+
+    // Assemble the flower
+
+    for (const p of particles) {
+
+        const progress = Math.max(
+            0,
+            Math.min(1, (t - p.delay) / 5)
+        );
+
+        const ease = 1 - Math.pow(1 - progress, 3);
+
+        const movement = progress > 0.99 ? 1 : 10;
+
+        p.x += (p.tx - p.x) * 0.09 * ease;
+        p.y += (p.ty - p.y) * 0.09 * ease;
+
+        const floatX =
+            Math.sin(t + p.phase) * movement;
+
+        const floatY =
+            Math.cos(t + p.phase) * movement;
+
+        ctx.globalAlpha = 0.35 + 0.65 * ease;
+
+        ctx.drawImage(
+            p.sprite,
+            p.x + floatX,
+            p.y + floatY,
+            45,
+            12
+        );
+    }
+
+    ctx.globalAlpha = 1;
+
+
+    // Reveal birthday message
+
+    if (t > 8 && !revealed) {
+
+        revealed = true;
+
+        document
+            .getElementById("message")
+            .classList.add("show");
+
+        document
+            .getElementById("hint")
+            .style.opacity = 0;
+    }
+
+    requestAnimationFrame(animate);
+}
+
+
+// START
+
+resize();
+
+window.addEventListener("resize", resize);
+
+requestAnimationFrame(animate);
+
+</script>
+
+</body>
+</html>
